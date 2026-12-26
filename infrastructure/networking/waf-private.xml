@@ -1,0 +1,6 @@
+<network>
+  <name>waf-private</name>
+  <forward mode="nat"/>
+  <bridge name="virbr-wafp" stp="on" delay="0"/>
+  <ip address="10.56.0.1" netmask="255.255.255.0"/>
+</network>

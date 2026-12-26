@@ -1,0 +1,3 @@
+external-sources=true
+# SSH commands are meant to expand on the VM; files on the VM cannot be followed.
+disable=SC1091,SC2016,SC2029

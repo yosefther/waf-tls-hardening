@@ -1,0 +1,23 @@
+[Unit]
+Description=WAF lab FastAPI backend
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+User=waf-api
+Group=waf-api
+WorkingDirectory=/opt/waf-backend/app
+EnvironmentFile=/etc/waf-backend/env
+ExecStart=/opt/waf-backend/venv/bin/uvicorn app.main:app --host 10.56.0.20 --port 8000 --forwarded-allow-ips 10.56.0.10
+Restart=always
+RestartSec=3
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

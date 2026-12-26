@@ -2,14 +2,13 @@
 
 ## Project overview
 
-This is our graduation project repo. We plan to run Nginx, ModSecurity, and
-OWASP CRS on one Ubuntu VM, with FastAPI and PostgreSQL on another. The backend
-has `/health`, authenticated item CRUD, a PostgreSQL migration, and tests. VMs
-and gateway setup are still to do.
+This is our graduation project repo. Nginx, ModSecurity, and OWASP CRS run on
+one Ubuntu VM, with FastAPI and PostgreSQL on another. Scripts in this repo
+build both VMs, and `tests/run.sh` checks the deployed lab.
 
 ## Architecture
 
-Planned deployment:
+Deployment:
 
 ```text
 Client
@@ -30,7 +29,7 @@ Ubuntu Backend
    | PostgreSQL
 ```
 
-Clients should only reach the gateway. The gateway will talk to the backend
+Clients should only reach the gateway. The gateway talks to the backend
 over a private network. See [architecture](docs/architecture.md) and
 [network topology](docs/network-topology.md).
 
@@ -45,13 +44,29 @@ PostgreSQL. Python dependencies are listed in
 | Path | Contents |
 | --- | --- |
 | `backend/` | FastAPI app, migrations, and tests |
-| `gateway/` | Nginx, WAF, and TLS work areas |
-| `infrastructure/` | Ansible, systemd, networking, and nftables work areas |
-| `tests/` | Planned gateway and integration tests |
+| `gateway/` | Nginx, WAF, and TLS configuration and installer |
+| `infrastructure/` | VM lab script, networks, nftables rules, and systemd service |
+| `tests/` | TLS, WAF, and integration checks for the lab |
+| `demo/` | Browser demo that runs against the lab |
 | `docs/` | Architecture, team plan, deployment, and testing notes |
 | `.github/` | CI and contribution templates |
 
-The gateway and infrastructure folders are empty apart from `.gitkeep` files.
+## Lab setup
+
+On a Linux host with KVM and libvirt:
+
+```bash
+infrastructure/vm/lab.sh up   # build and deploy both VMs
+tests/run.sh --reboot         # check them
+```
+
+See the [deployment guide](docs/deployment.md) for requirements and details.
+
+## Live demo
+
+With the lab running, start `demo/server.py` and open http://127.0.0.1:8088.
+Each step sends real requests to the VMs and shows the responses and the
+matching WAF rules. "Run everything" goes through all 12 steps.
 
 ## Local setup
 
@@ -99,7 +114,7 @@ python -m ruff format --check app tests migrations
 ```
 
 CI tests `/health`, CRUD, and PostgreSQL migration and persistence. See
-[testing](docs/testing.md) for gateway and VM checks still to add.
+[testing](docs/testing.md) for the gateway and VM checks.
 
 ## Resources
 

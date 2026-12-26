@@ -1,32 +1,31 @@
 # Network topology
 
-## Planned layout
+| Network | Subnet | Members |
+| --- | --- | --- |
+| `waf-client` | 192.168.56.0/24 | Host (client) .1, gateway `client0` .10 |
+| `waf-private` | 10.56.0.0/24 | Host (administration) .1, gateway `private0` .10, backend `private0` .20 |
 
 ```text
-Client network -> HTTPS/443 -> Gateway public interface
-Gateway private interface -> HTTP/backend port -> Backend private interface
-Backend VM -> local connection -> PostgreSQL
+Client -> HTTPS/443 -> 192.168.56.10 gateway 10.56.0.10 -> HTTP/8000 -> 10.56.0.20 backend
+                                                                  PostgreSQL on loopback
 ```
 
-The gateway may accept HTTP/80 to redirect clients to HTTPS. Only the gateway
-should reach the backend service port. SSH access should use the lab
-administration path. INFRA-01 will record the actual VM addresses, interfaces,
-ports, and firewall rules here after provisioning.
+The libvirt networks are defined in `infrastructure/networking/`. Both use NAT
+so the VMs can install packages. The host acts as the client. It also has an
+address on the private network for SSH, which makes the isolation check strict:
+the host has a route to the backend, and only the firewall stops it.
 
-## Current state
+## Firewall
 
-There are no VM, route, or firewall configuration files yet. The development
-server listens on `127.0.0.1:8000` when started with the README command. This
-does not test isolation between VMs.
+The nftables rules are in `infrastructure/nftables/`. Both VMs drop inbound
+traffic by default and forward nothing.
 
-## Checks after provisioning
+| VM | Allowed inbound (besides ICMP) |
+| --- | --- |
+| Gateway | 80 and 443 on `client0`; SSH from 192.168.56.1 |
+| Backend | 8000 from 10.56.0.10; SSH from 10.56.0.1 |
 
-1. From the gateway, request the backend `/health` endpoint on its private
-   address. Record the command and response.
-2. From the client network, try the same backend address and port. Record the
-   connection failure and the relevant firewall rule.
-3. From the client, request the gateway `/health` endpoint over HTTPS. Record
-   certificate validation and the response.
+## Connectivity checks
 
-These checks require the addresses and certificates from INFRA-01 and TLS-01.
-See [testing](testing.md) for the test evidence format.
+`tests/integration/test_integration.sh` checks that the gateway reaches the
+backend, that the client cannot, and that the firewall counted the drop.

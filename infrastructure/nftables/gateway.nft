@@ -1,0 +1,19 @@
+#!/usr/sbin/nft -f
+# Installed as /etc/nftables.conf on the gateway VM.
+flush ruleset
+
+table inet waf_filter {
+    chain input {
+        type filter hook input priority filter; policy drop;
+        iif "lo" accept
+        ct state established,related accept
+        ct state invalid drop
+        meta l4proto { icmp, ipv6-icmp } accept
+        iifname "client0" tcp dport { 80, 443 } accept
+        iifname "client0" ip saddr 192.168.56.1 tcp dport 22 accept
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+}

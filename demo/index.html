@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAF & TLS Hardening: live demo</title>
+<style>
+:root { color-scheme: light dark;
+  --bg: light-dark(#f6f7f9, #14171c); --card: light-dark(#fff, #1d2128); --line: light-dark(#d9dde3, #343a45);
+  --text: light-dark(#1b2028, #e8ebf0); --dim: light-dark(#5a6372, #9aa4b5); --accent: light-dark(#1f5fbf, #7db0ff);
+  --good: light-dark(#16713d, #5fd08f); --bad: light-dark(#b3261e, #ff8f87); --code: light-dark(#eef0f4, #11141a); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.5 system-ui, sans-serif; }
+header { padding: 24px 28px 16px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+h1 { font-size: 26px; margin: 0; flex: 1 1 320px; }
+button { font: inherit; color: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); }
+button:disabled { cursor: wait; opacity: .65; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#all { background: var(--accent); border-color: var(--accent); color: light-dark(#fff, #10141b); padding: 10px 20px; font-weight: 600; }
+.path { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 28px 20px; }
+.node { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; }
+.node small { display: block; color: var(--dim); }
+.arrow { color: var(--dim); font-size: 15px; }
+main { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; padding: 0 28px 28px; align-items: start; }
+nav h2 { font-size: 15px; color: var(--dim); margin: 14px 0 6px; font-weight: 600; }
+nav h2:first-child { margin-top: 0; }
+nav button { width: 100%; display: flex; justify-content: space-between; gap: 10px; text-align: left; padding: 9px 12px; margin-bottom: 6px; }
+nav button[aria-current=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.good { color: var(--good); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+#out { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px; min-height: 420px; }
+#out h2 { margin: 0 0 4px; font-size: 22px; } #out h3 { font-size: 16px; margin: 20px 0 6px; }
+pre { background: var(--code); border-radius: 8px; padding: 12px 14px; margin: 14px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 15px/1.5 ui-monospace, monospace; }
+pre b { color: var(--accent); }
+table { border-collapse: collapse; width: 100%; } td { border-top: 1px solid var(--line); padding: 6px 12px 6px 0; vertical-align: top; }
+td:first-child { font-family: ui-monospace, monospace; }
+@media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+</style>
+<header><h1>WAF & TLS Hardening</h1><span id="score" aria-live="polite"></span><button id="all">Run everything</button></header>
+<div class="path">
+  <div class="node">Client<small>this computer</small></div><span class="arrow">HTTPS →</span>
+  <div class="node">Gateway VM<small>Nginx, ModSecurity, OWASP CRS, nftables</small></div><span class="arrow">private network →</span>
+  <div class="node">Backend VM<small>FastAPI, systemd, nftables</small></div><span class="arrow">loopback →</span>
+  <div class="node">PostgreSQL<small>on the backend VM</small></div>
+</div>
+<main><nav id="nav" aria-label="Demo steps"></nav><section id="out" aria-live="polite"><h2>Pick a step</h2><p>Each step sends real requests to the two VMs and shows what came back.</p></section></main>
+<script>
+const steps = /*STEPS*/[];
+const nav = document.getElementById('nav'), out = document.getElementById('out'), all = document.getElementById('all');
+const results = {}, buttons = {};
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+let group;
+for (const s of steps) {
+  if (s.group !== group) nav.append(el('h2', group = s.group));
+  const b = buttons[s.id] = el('button'); b.append(el('span', s.title), el('span'));
+  b.onclick = () => busy(() => run(s)); nav.append(b);
+}
+async function busy(work) {
+  const list = [all, ...Object.values(buttons)];
+  list.forEach(b => b.disabled = true);
+  try { await work(); } finally { list.forEach(b => b.disabled = false); }
+}
+async function run(s) {
+  for (const id in buttons) buttons[id].setAttribute('aria-current', id === s.id);
+  const mark = buttons[s.id].lastChild; mark.className = ''; mark.textContent = '…';
+  out.replaceChildren(el('h2', s.title), el('p', 'Running…'));
+  let r;
+  try { r = await (await fetch('/run/' + s.id, { method: 'POST' })).json(); }
+  catch { r = { ok: false, verdict: 'The demo server did not answer. Is demo/server.py still running?', steps: [], rules: [] }; }
+  results[s.id] = r.ok; mark.textContent = r.ok ? 'Pass' : 'Fail'; mark.className = r.ok ? 'good' : 'bad';
+  out.replaceChildren(el('h2', s.title), el('p', r.ok ? r.verdict : 'Not as expected. ' + r.verdict, r.ok ? 'good' : 'bad'));
+  if (r.rules.length) {
+    const t = el('table'); for (const x of r.rules) { const row = el('tr'); row.append(el('td', x.id), el('td', x.message)); t.append(row); }
+    out.append(el('h3', 'Matching rules in the WAF audit log'), t);
+  }
+  for (const x of r.steps) { const p = el('pre'); p.append(el('b', x.command), '\n' + x.output); out.append(p); }
+  const v = Object.values(results); document.getElementById('score').textContent = `${v.filter(Boolean).length} of ${steps.length} passed`;
+}
+all.onclick = () => busy(async () => { for (const s of steps) await run(s); });
+</script>
+</html>
