@@ -47,6 +47,7 @@ PostgreSQL. Python dependencies are listed in
 | `gateway/` | Nginx, WAF, and TLS configuration and installer |
 | `infrastructure/` | VM lab script, networks, nftables rules, and systemd service |
 | `tests/` | TLS, WAF, and integration checks for the lab |
+| `demo/` | Browser demo that runs against the lab |
 | `docs/` | Architecture, team plan, deployment, and testing notes |
 | `.github/` | CI and contribution templates |
 
@@ -60,6 +61,12 @@ tests/run.sh --reboot         # check them
 ```
 
 See the [deployment guide](docs/deployment.md) for requirements and details.
+
+## Live demo
+
+With the lab running, start `demo/server.py` and open http://127.0.0.1:8088.
+Each step sends real requests to the VMs and shows the responses and the
+matching WAF rules. "Run everything" goes through all 12 steps.
 
 ## Local setup
 
