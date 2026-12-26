@@ -5,6 +5,13 @@ on:
   pull_request:
 
 jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint shell scripts
+        run: git ls-files '*.sh' | xargs shellcheck
+
   backend:
     runs-on: ubuntu-latest
     services:

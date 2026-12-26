@@ -1,6 +1,6 @@
 # Architecture
 
-## Planned request path
+## Request path
 
 ```text
 Client -> HTTPS -> Ubuntu gateway -> HTTP over private network -> Ubuntu backend
@@ -10,8 +10,8 @@ Client -> HTTPS -> Ubuntu gateway -> HTTP over private network -> Ubuntu backend
                       nftables
 ```
 
-Nginx will accept client requests and proxy them to the backend. ModSecurity
-with OWASP CRS will inspect requests at the gateway. PostgreSQL will run on the
+Nginx accepts client requests and proxies them to the backend. ModSecurity
+with OWASP CRS inspects requests at the gateway. PostgreSQL runs on the
 backend VM. The backend service must not accept connections from the client
 network. See [network topology](network-topology.md) for the isolation checks.
 
@@ -26,7 +26,9 @@ The FastAPI application is one deployable backend. The `api`, `core`, `models`,
 - `backend/app/models/` and `backend/app/schemas/` define items and API data.
 - `backend/migrations/` contains the PostgreSQL schema migration.
 - `backend/tests/` checks health, CRUD, authentication, and PostgreSQL persistence.
-- `gateway/` and `infrastructure/` contain empty work areas only.
+- `gateway/` holds the Nginx, ModSecurity, CRS, and TLS setup.
+- `infrastructure/` holds the VM lab script, networks, nftables rules, and systemd unit.
+- `tests/` checks the deployed lab.
 
 Run the backend locally with the commands in the [backend README](../backend/README.md).
-No deployed gateway or firewall configuration is available to verify yet.
+See [deployment](deployment.md) to build the VMs.

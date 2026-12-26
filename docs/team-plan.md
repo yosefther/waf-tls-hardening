@@ -19,9 +19,6 @@ work together on the firewall setup. We have not assigned GitHub usernames yet.
 - INFRA-02 follows SETUP-01 and INFRA-01.
 - TEST-01 follows WAF-02, TLS-02, INFRA-01, and INFRA-02.
 
-The initial commit includes `/health` and its test. SETUP-01 remains open for
-a fresh-clone check by another team member.
-
 ## Schedule
 
 | Week | Work | Target |
